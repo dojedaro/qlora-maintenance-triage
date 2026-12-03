@@ -78,6 +78,42 @@ fall outside the list ([`rank_labels`](src/maintriage/llm.py), tested against a 
   is as large as the balancing effect. That is consistent with the ambiguity being in the labels rather
   than in a training imbalance.
 
+## Serving it with vLLM
+
+The adapter was retrained (same config, seed 42) and served three ways on one free-Colab **Tesla T4**,
+scoring the same 740 held-out reports each time ([`serve.py`](src/maintriage/serve.py),
+[`notebooks/serve_vllm.ipynb`](notebooks/serve_vllm.ipynb), results in
+[`results/serving/`](results/serving/)). vLLM 0.34.0, V1 engine; the T4 has no FlashAttention 2, so
+vLLM picked its Triton attention backend.
+
+| How it is served | Throughput | Latency per request | Accuracy |
+|---|---|---|---|
+| transformers `generate`, 4-bit base + LoRA, batches of 16 | 9.7 reports/s | – | 82.4% |
+| **vLLM offline batch**, 16-bit base + LoRA | **42.8 reports/s** (4.4x) | – | 83.6% |
+| vLLM OpenAI-compatible server, 1 client at a time | 4.9 requests/s | p50 205 ms, p95 245 ms | 83.5% |
+| vLLM server, 8 concurrent clients | 23.2 requests/s | p50 337 ms, p95 430 ms | 83.4% |
+| vLLM server, 32 concurrent clients | **46.6 requests/s** | p50 661 ms, p95 869 ms | 83.4% |
+
+- **vLLM serves the adapter by name** (`--enable-lora --lora-modules triage=...`) next to the base
+  model, so one GPU could host several fine-tuned variants.
+- **Concurrency buys throughput at a latency cost:** going from 1 to 32 concurrent clients raises
+  throughput 9.5x while p95 latency grows from 0.25 s to 0.87 s. The levels run back to back on the
+  same 740 prompts, so the later levels also benefit from a warmer prefix cache.
+- **Accuracy is unchanged within noise.** All vLLM runs score 83.4–83.6%, against 82.4% for the
+  4-bit transformers path on this retrain (83.0% in the main experiment). The 1.2-point gap is well
+  inside the 95% CI of about ±2.7 points and similar in size to retrain noise (82.4% vs. 83.0% for the
+  same config), so it is not a real difference. Possible contributors are 16-bit vs. 4-bit base weights
+  (the adapter was trained on the 4-bit base) and greedy-decoding nondeterminism across batch sizes;
+  this was not isolated.
+- **What the 4.4x is not:** a pure engine comparison. The baseline also differs in precision (4-bit)
+  and batching (fixed batches of 16 vs. vLLM's continuous batching and (by default) prefix caching, which reuses
+  the shared 20-component prompt). It is the speed-up of moving this model from the experiment's
+  inference code to a serving engine.
+- The 1-client row is request-at-a-time over HTTP and is not comparable to the batch rows; per-request
+  latency was not measured for the transformers path.
+- One run on one T4, no repeats (so no variance estimate), warm (a 16-request warm-up before each timing); cold start, longer outputs and
+  bigger GPUs were not measured.
+
 ## Is the task leaking the answer?
 
 The raw logs concatenate the fault report with the corrective action, which usually names the

@@ -1,0 +1,13 @@
+{
+  "engine": "transformers generate, 4-bit NF4 base + LoRA, batch 16",
+  "gpu": "Tesla T4",
+  "reports": 740,
+  "seconds": 76.28,
+  "reports_per_second": 9.7,
+  "scores": {
+    "accuracy": 0.8243,
+    "macro_f1": 0.7234,
+    "invalid_rate": 0.0,
+    "n": 740
+  }
+}
