@@ -1,0 +1,34 @@
+{
+  "engine": "vLLM OpenAI-compatible server, LoRA adapter served by name",
+  "gpu": "Tesla T4",
+  "reports": 740,
+  "levels": [
+    {
+      "concurrency": 1,
+      "seconds": 150.46,
+      "requests_per_second": 4.9,
+      "p50_ms": 204.6,
+      "p95_ms": 245.1,
+      "mean_ms": 203.3,
+      "accuracy": 0.8351
+    },
+    {
+      "concurrency": 8,
+      "seconds": 31.88,
+      "requests_per_second": 23.2,
+      "p50_ms": 337.1,
+      "p95_ms": 430.2,
+      "mean_ms": 342.3,
+      "accuracy": 0.8338
+    },
+    {
+      "concurrency": 32,
+      "seconds": 15.87,
+      "requests_per_second": 46.6,
+      "p50_ms": 661.2,
+      "p95_ms": 869.3,
+      "mean_ms": 675.3,
+      "accuracy": 0.8338
+    }
+  ]
+}

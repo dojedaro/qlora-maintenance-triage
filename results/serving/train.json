@@ -1,0 +1,26 @@
+{
+  "train_config": {
+    "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "learning_rate": 0.0002,
+    "epochs": 2,
+    "batch_size": 8,
+    "grad_accum": 2,
+    "max_length": 512,
+    "seed": 42,
+    "balance": false
+  },
+  "training": {
+    "train_seconds": 1213.4,
+    "peak_gpu_memory_gb": 7.56,
+    "trainable_parameters": 18464768,
+    "train_loss": 0.172,
+    "validation_loss_per_epoch": [
+      0.1498,
+      0.1287
+    ],
+    "train_examples": 2590
+  }
+}
