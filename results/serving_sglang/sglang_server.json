@@ -1,0 +1,44 @@
+{
+  "engine": "SGLang OpenAI-compatible server, LoRA adapter served by name",
+  "settings": {
+    "dtype": "float16",
+    "max_lora_rank": 16,
+    "context_length": 1024,
+    "mem_fraction_static": 0.8,
+    "random_seed": 42,
+    "attention_backend": "triton",
+    "lora_backend": "triton",
+    "sampling_backend": "pytorch"
+  },
+  "gpu": "Tesla T4",
+  "reports": 740,
+  "levels": [
+    {
+      "concurrency": 1,
+      "seconds": 179.06,
+      "requests_per_second": 4.1,
+      "p50_ms": 245.2,
+      "p95_ms": 295.9,
+      "mean_ms": 241.9,
+      "accuracy": 0.8338
+    },
+    {
+      "concurrency": 8,
+      "seconds": 45.33,
+      "requests_per_second": 16.3,
+      "p50_ms": 484.6,
+      "p95_ms": 600.3,
+      "mean_ms": 487.4,
+      "accuracy": 0.8338
+    },
+    {
+      "concurrency": 32,
+      "seconds": 34.79,
+      "requests_per_second": 21.3,
+      "p50_ms": 1107.4,
+      "p95_ms": 1816.6,
+      "mean_ms": 1470.4,
+      "accuracy": 0.8338
+    }
+  ]
+}

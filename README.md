@@ -114,6 +114,43 @@ vLLM picked its Triton attention backend.
 - One run on one T4, no repeats (so no variance estimate), warm (a 16-request warm-up before each timing); cold start, longer outputs and
   bigger GPUs were not measured.
 
+## Serving it with SGLang, and how it compares with vLLM
+
+The same retrain (same config, seed 42) was served with **SGLang 1.0.1** on a free-Colab **Tesla T4**,
+on the same 740 held-out reports and prompts ([`serve.py`](src/maintriage/serve.py),
+[`notebooks/serve_sglang.ipynb`](notebooks/serve_sglang.ipynb), results in
+[`results/serving_sglang/`](results/serving_sglang/)). SGLang and vLLM pin different PyTorch builds, so
+this ran in its own Colab session, which also retrained the adapter and reran the transformers baseline.
+On the T4 (compute capability 7.5) SGLang ran with its fallbacks: Triton attention, Triton LoRA kernels,
+PyTorch sampling, float16; everything else at defaults.
+
+| How it is served | SGLang | vLLM (earlier session) |
+|---|---|---|
+| transformers `generate` baseline, same session | 8.3 reports/s, 82.7% | 9.7 reports/s, 82.4% |
+| **Offline batch** | **25.8 reports/s (3.1x)**, 83.4% | **42.8 reports/s (4.4x)**, 83.6% |
+| Server, 1 client at a time | 4.1 req/s, p95 296 ms | 4.9 req/s, p95 245 ms |
+| Server, 8 concurrent clients | 16.3 req/s, p95 600 ms | 23.2 req/s, p95 430 ms |
+| Server, 32 concurrent clients | 21.3 req/s, p95 1,817 ms | 46.6 req/s, p95 869 ms |
+
+- **On this GPU, vLLM was faster at every level**: 1.7x SGLang's offline throughput, and 2.2x its
+  throughput at 32 concurrent clients with about half the p95 latency (at 1 client the gap, about 20%,
+  is within cross-session noise). So for this model on a T4, vLLM is the engine to pick.
+- **SGLang still gave a real speed-up over the experiment's inference code** (3.1x offline, measured
+  against the baseline in the same session) with accuracy unchanged within noise: 83.4% on every
+  SGLang run vs. 82.7% for the baseline (macro-F1 0.743 vs. 0.728).
+- **Why vLLM was faster was not profiled.** Both engines used Triton attention on the T4, so the gap is
+  not explained by attention kernels alone. Candidates: SGLang's Triton LoRA path and PyTorch sampling
+  fallback on pre-Ampere GPUs, and untuned scheduler settings (both engines ran at defaults). On a newer
+  GPU, where SGLang can use its FlashInfer kernels, the ranking could differ; that was not tested.
+- **Cross-session caveat:** the two engines ran in different Colab sessions (same GPU model, config,
+  seed and data, but separate retrains). The same baseline measured 9.7 vs. 8.3 reports/s across the
+  two sessions, so cross-session numbers carry roughly ±15% noise (from that one pair); the offline and
+  32-client gaps are well beyond that.
+  The ratios against each session's own baseline (3.1x vs. 4.4x) are the cleaner comparison.
+- One run per engine, warm (16-request warm-up), no repeats; cold start was not compared.
+- Getting SGLang onto Colab's Python 3.13 needed a Rust compiler: its pinned `outlines_core` has no
+  prebuilt wheel there and builds from source (the notebook installs it first).
+
 ## Is the task leaking the answer?
 
 The raw logs concatenate the fault report with the corrective action, which usually names the
