@@ -133,8 +133,8 @@ PyTorch sampling, float16; everything else at defaults.
 | Server, 32 concurrent clients | 21.3 req/s, p95 1,817 ms | 46.6 req/s, p95 869 ms |
 
 - **On this GPU, vLLM was faster at every level**: 1.7x SGLang's offline throughput, and 2.2x its
-  throughput at 32 concurrent clients with half the p95 latency. So for this model on a T4, vLLM is the
-  engine to pick.
+  throughput at 32 concurrent clients with about half the p95 latency (at 1 client the gap, about 20%,
+  is within cross-session noise). So for this model on a T4, vLLM is the engine to pick.
 - **SGLang still gave a real speed-up over the experiment's inference code** (3.1x offline, measured
   against the baseline in the same session) with accuracy unchanged within noise: 83.4% on every
   SGLang run vs. 82.7% for the baseline (macro-F1 0.743 vs. 0.728).
@@ -144,7 +144,8 @@ PyTorch sampling, float16; everything else at defaults.
   GPU, where SGLang can use its FlashInfer kernels, the ranking could differ; that was not tested.
 - **Cross-session caveat:** the two engines ran in different Colab sessions (same GPU model, config,
   seed and data, but separate retrains). The same baseline measured 9.7 vs. 8.3 reports/s across the
-  two sessions, so cross-session numbers carry roughly ±15% noise; the vLLM lead is well beyond that.
+  two sessions, so cross-session numbers carry roughly ±15% noise (from that one pair); the offline and
+  32-client gaps are well beyond that.
   The ratios against each session's own baseline (3.1x vs. 4.4x) are the cleaner comparison.
 - One run per engine, warm (16-request warm-up), no repeats; cold start was not compared.
 - Getting SGLang onto Colab's Python 3.13 needed a Rust compiler: its pinned `outlines_core` has no
